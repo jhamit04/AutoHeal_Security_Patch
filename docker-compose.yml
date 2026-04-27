@@ -1,0 +1,46 @@
+version: '3.9'
+
+services:
+  api:
+    build: .
+    container_name: autoheal-api
+    ports:
+      - "8000:8000"
+    environment:
+      - LLM_PRIMARY=${LLM_PRIMARY:-claude}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+      - GITHUB_OWNER=${GITHUB_OWNER:-jhamit04}
+      - GITHUB_REPO=${GITHUB_REPO}
+      - SCANNER=${SCANNER:-mock}
+      - SONARQUBE_URL=${SONARQUBE_URL}
+      - SONARQUBE_TOKEN=${SONARQUBE_TOKEN}
+      - SONARQUBE_PROJECT_KEY=${SONARQUBE_PROJECT_KEY}
+      - SNYK_TOKEN=${SNYK_TOKEN}
+      - BLACKDUCK_URL=${BLACKDUCK_URL}
+      - BLACKDUCK_TOKEN=${BLACKDUCK_TOKEN}
+    volumes:
+      - ./autoheal.db:/app/autoheal.db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  dashboard:
+    image: node:20-alpine
+    container_name: autoheal-dashboard
+    working_dir: /app
+    volumes:
+      - ./dashboard:/app
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm run dev -- --host"
+    environment:
+      - VITE_API_BASE=http://localhost:8000
+    depends_on:
+      - api
+    restart: unless-stopped
